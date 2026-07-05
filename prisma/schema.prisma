@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  SELLER
+  RIDER
+}
+
+enum DeliveryStatus {
+  PENDING_PICKUP
+  ASSIGNED
+  PICKED_UP
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+enum RiderStatus {
+  AVAILABLE
+  BUSY
+  OFFLINE
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  name          String
+  email         String         @unique
+  password      String
+  phone         String?
+  role          Role
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  seller        Seller?
+  rider         Rider?
+  notifications Notification[]
+}
+
+model Seller {
+  id              Int     @id @default(autoincrement())
+  userId          Int     @unique
+  user            User    @relation(fields: [userId], references: [id])
+  storeName       String
+  socialMediaLink String?
+  address         String?
+  verified        Boolean @default(false)
+  orders          Order[]
+}
+
+model Rider {
+  id          Int                  @id @default(autoincrement())
+  userId      Int                  @unique
+  user        User                 @relation(fields: [userId], references: [id])
+  vehicleType String?
+  status      RiderStatus          @default(AVAILABLE)
+  rating      Float?
+  assignments DeliveryAssignment[]
+}
+
+model Order {
+  id                 Int                @id @default(autoincrement())
+  trackingId         String             @unique
+  customerName       String
+  customerPhone      String
+  pickupAddress      String
+  deliveryAddress    String
+  packageWeight      Float?
+  packageDescription String?
+  codAmount          Float?
+  status             DeliveryStatus     @default(PENDING_PICKUP)
+  sellerId           Int
+  seller             Seller             @relation(fields: [sellerId], references: [id])
+  assignment         DeliveryAssignment?
+  trackingHistory    TrackingHistory[]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+}
+
+model DeliveryAssignment {
+  id         Int      @id @default(autoincrement())
+  orderId    Int      @unique
+  riderId    Int
+  order      Order    @relation(fields: [orderId], references: [id])
+  rider      Rider    @relation(fields: [riderId], references: [id])
+  assignedAt DateTime @default(now())
+}
+
+model TrackingHistory {
+  id        Int            @id @default(autoincrement())
+  orderId   Int
+  status    DeliveryStatus
+  location  String?
+  updatedBy Int
+  createdAt DateTime       @default(now())
+  order     Order          @relation(fields: [orderId], references: [id])
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
