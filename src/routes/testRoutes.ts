@@ -6,17 +6,8 @@ import { authorize } from "../middlewares/roleMiddleware";
 
 const router=express.Router();
 
-router.get(
-
-"/admin",
-
-verifyToken,
-
-authorize("ADMIN"),
-
-(req,res)=>{
-
-res.json({
+router.get("/admin", verifyToken, authorize("ADMIN"), 
+(req,res)=>{ res.json({
 message:"Admin route"
 });
 
