@@ -84,9 +84,15 @@ export const getMe = async(
     res: Response
 )=>{
     try{
+        if (!req.user?.id) {
+            return res.status(401).json({message: "Unauthorized"});
+        }
+
         const user = await prisma.user.findUnique({
-            where : {id: req.user.id}, //req.user has id field in its token, using that to return the below values.
-            select:{id: true, name:true, email: true, role: true}});
+            where: {id: req.user.id}, // req.user has id field in its token, using that to return the below values.
+            select: {id: true, name: true, email: true, role: true}
+        });
+
         return res.json(user);
     }catch(err){
         return res.status(500).json({message: "Server Errror!"});
